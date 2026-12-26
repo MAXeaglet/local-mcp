@@ -54,14 +54,37 @@ test("cloud-continuity pack is opt-in, disabled by default, client-neutral, and 
 });
 
 test("core tools/list remains unchanged with no vendor-specific bootstrap tool", () => {
-  const registry = createToolRegistry({
-    config: {
-      allowShell: true,
-      allowWrites: true,
-      allowGui: true,
-      platform: "linux",
-    },
-  });
-  const names = registry.list().map((t) => t.name);
-  assert.ok(!names.includes("gemini_bootstrap"), "gemini_bootstrap must not be added to core tools/list");
+  for (const platform of ["win32", "darwin", "linux"]) {
+    const registry = createToolRegistry({
+      config: {
+        state: {
+          platform,
+          permissions: {
+            ALLOW_READ: true,
+            ALLOW_WRITES: true,
+            ALLOW_WRITE: true,
+            ALLOW_SHELL: true,
+            ALLOW_EXEC: true,
+            ALLOW_GUI: true,
+            ALLOW_SCREEN: true,
+            ALLOW_SCREENSHOT: true,
+            ALLOW_OPEN: true,
+            ALLOW_AGENT: true,
+            ALLOW_AGENTS: true,
+            ALLOW_APPLESCRIPT: true,
+            ALLOW_BRIDGE: true,
+          },
+          allowedRoots: [],
+        },
+      },
+      agentHub: {},
+      getExternalBotAdapter: async () => null,
+    });
+    const descriptorNames = registry.descriptorsFor({ kind: "secret-key" }).map((t) => t.name);
+    const toolNames = registry.tools.map((t) => t.name);
+    assert.ok(descriptorNames.length > 0, `${platform}: descriptorsFor(secret-key) must be non-empty`);
+    assert.ok(toolNames.length > 0, `${platform}: registry.tools must be non-empty`);
+    assert.ok(!descriptorNames.includes("gemini_bootstrap"), `${platform}: gemini_bootstrap must not be added to descriptorsFor`);
+    assert.ok(!toolNames.includes("gemini_bootstrap"), `${platform}: gemini_bootstrap must not be added to registry.tools`);
+  }
 });
